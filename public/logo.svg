@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="55%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#090d16" />
+    </linearGradient>
+    <linearGradient id="cloud" x1="120" y1="140" x2="392" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#94a3b8" />
+    </linearGradient>
+    <linearGradient id="drop" x1="256" y1="290" x2="256" y2="412" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7dd3fc" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+    <radialGradient id="glow" cx="256" cy="210" r="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)" />
+  <rect x="3" y="3" width="506" height="506" rx="113" stroke="rgba(255,255,255,0.1)" stroke-width="2" />
+  <circle cx="256" cy="210" r="180" fill="url(#glow)" />
+  <path
+    d="M174 282h176c34.242 0 62-27.758 62-62 0-31.34-23.26-57.246-53.468-61.414C347.82 122.426 314.374 96 274.75 96c-42.63 0-78.08 30.562-85.826 70.962C155.34 170.39 128 198.782 128 233c0 27.062 20.594 49 46 49Z"
+    fill="url(#cloud)"
+  />
+  <!-- Rain streaks -->
+  <path d="M188 318l-16 48" stroke="#7dd3fc" stroke-width="20" stroke-linecap="round" />
+  <path d="M262 318l-16 68" stroke="url(#drop)" stroke-width="20" stroke-linecap="round" />
+  <path d="M334 318l-16 48" stroke="#38bdf8" stroke-width="20" stroke-linecap="round" />
+  <!-- Subtle taskbar horizon line -->
+  <rect x="116" y="420" width="280" height="12" rx="6" fill="#38bdf8" opacity="0.45" />
+</svg>

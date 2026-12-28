@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atmos — Desktop Weather Overlay & Ambient Soundscape</title>
+    <meta
+      name="description"
+      content="Open-source click-through multi-monitor desktop weather overlay with taskbar rain splashes, snow drifts, live weather sync & fairy lights for Windows, macOS & Linux."
+    />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <style>
+      :root {
+        --bg: #0b0e15;
+        --surface: #131824;
+        --surface-2: #182030;
+        --border: rgba(255, 255, 255, 0.08);
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --sky: #38bdf8;
+        --sky-soft: rgba(56, 189, 248, 0.14);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: radial-gradient(circle at top center, #1b2840 0%, var(--bg) 55%);
+        color: var(--text);
+        line-height: 1.6;
+      }
+      a { color: inherit; text-decoration: none; }
+      .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+      header {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 20px 0; border-bottom: 1px solid var(--border);
+      }
+      .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; }
+      .brand img { width: 36px; height: 36px; border-radius: 10px; }
+      .nav-actions { display: flex; gap: 10px; }
+      .btn {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+      }
+      .btn:hover { background: var(--surface-2); border-color: rgba(255,255,255,0.22); }
+      .hero {
+        display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 40px;
+        align-items: center; padding: 56px 0 44px;
+      }
+      .badge {
+        display: inline-flex; padding: 6px 12px; border-radius: 999px; font-size: 12px;
+        font-weight: 600; color: #7dd3fc; background: var(--sky-soft);
+        border: 1px solid rgba(56,189,248,0.3); margin-bottom: 16px;
+      }
+      h1 { margin: 0 0 14px; font-size: clamp(32px, 4.8vw, 50px); line-height: 1.08; letter-spacing: -0.03em; }
+      h1 span { color: var(--sky); }
+      .lead { margin: 0 0 26px; font-size: 16.5px; color: var(--muted); max-width: 500px; }
+      .download-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+      .dl-btn {
+        display: flex; flex-direction: column; gap: 2px; padding: 14px 16px;
+        border-radius: 14px; border: 1px solid var(--border); background: var(--surface);
+        transition: transform .15s, border-color .15s, background .15s;
+      }
+      .dl-btn:hover { transform: translateY(-2px); border-color: rgba(56,189,248,0.5); background: var(--surface-2); }
+      .dl-btn.primary {
+        background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(2,132,199,0.12));
+        border-color: rgba(56,189,248,0.5);
+      }
+      .dl-btn small { font-size: 11px; color: var(--muted); }
+      .release-meta { font-size: 12px; color: var(--muted); }
+      .release-meta a { color: #7dd3fc; text-decoration: underline; text-underline-offset: 3px; }
+      .preview-card {
+        border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12);
+        box-shadow: 0 32px 80px -24px rgba(0,0,0,0.85);
+      }
+      .preview-card img { display: block; width: 100%; height: auto; }
+      section.block { padding: 40px 0; border-top: 1px solid var(--border); }
+      .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+      .card { padding: 20px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); }
+      .card h3 { margin: 0 0 8px; font-size: 15px; }
+      .card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+      footer {
+        padding: 32px 0 44px; border-top: 1px solid var(--border);
+        display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between;
+        font-size: 13px; color: var(--muted);
+      }
+      footer a { color: #e4e4e7; text-decoration: underline; text-underline-offset: 3px; }
+      @media (max-width: 860px) {
+        .hero, .cards, .download-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="brand">
+          <img src="logo.svg" alt="Atmos" />
+          <span>Atmos</span>
+        </div>
+        <div class="nav-actions">
+          <button id="langToggle" class="btn" type="button">TR</button>
+          <a class="btn" href="https://github.com/onursercanyilmaz/atmos" target="_blank" rel="noreferrer">GitHub</a>
+        </div>
+      </header>
+      <main>
+        <section class="hero">
+          <div>
+            <div class="badge" data-i18n="badge">MIT Open Source • Click-Through Overlay</div>
+            <h1 data-i18n-html="headline">Ambient <span>weather</span> right on your taskbar.</h1>
+            <p class="lead" data-i18n="lead">
+              A tiny, free, open-source multi-monitor desktop overlay for Windows, macOS & Linux — rain splashes off your taskbar, snow piles up naturally, and optional Open-Meteo sync matches your real city weather.
+            </p>
+            <div class="download-grid">
+              <a id="dl-windows" class="dl-btn primary" href="https://github.com/onursercanyilmaz/atmos/releases/latest">
+                <strong>Windows</strong>
+                <small>.exe Setup / .msi</small>
+              </a>
+              <a id="dl-macos" class="dl-btn" href="https://github.com/onursercanyilmaz/atmos/releases/latest">
+                <strong>macOS</strong>
+                <small>.dmg Installer</small>
+              </a>
+              <a id="dl-linux" class="dl-btn" href="https://github.com/onursercanyilmaz/atmos/releases/latest">
+                <strong>Linux</strong>
+                <small>.AppImage / .deb</small>
+              </a>
+            </div>
+            <div class="release-meta">
+              <span id="versionLabel">Latest release:</span>
+              <a href="https://github.com/onursercanyilmaz/atmos/releases/latest">github.com/onursercanyilmaz/atmos/releases</a>
+            </div>
+          </div>
+          <div class="preview-card">
+            <img src="preview.png" alt="Atmos preview" />
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="cards">
+            <div class="card">
+              <h3 data-i18n="f1t">Taskbar Physics</h3>
+              <p data-i18n="f1b">Rain splashes & trickles down your taskbar edge. Snow drifts with wind and accumulates into soft melting mounds.</p>
+            </div>
+            <div class="card">
+              <h3 data-i18n="f2t">6 Cozy Themes</h3>
+              <p data-i18n="f2b">Midnight Rain, Winter Snow, Cozy Christmas, Autumn Breeze, Sakura petals, and glowing night Fireflies.</p>
+            </div>
+            <div class="card">
+              <h3 data-i18n="f3t">Multi-Monitor & Live Sync</h3>
+              <p data-i18n="f3b">Run Rain on one monitor and Snow on another. Optional zero-key Open-Meteo sync matches real weather and wind speed.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer>
+        <span>Atmos — MIT Open Source</span>
+        <span>
+          <a href="https://github.com/onursercanyilmaz/atmos">Source Code</a> ·
+          <a href="https://github.com/onursercanyilmaz/atmos/releases/latest">Releases</a>
+        </span>
+      </footer>
+    </div>
+    <script>
+      const i18n = {
+        en: {
+          badge: 'MIT Open Source • Click-Through Overlay',
+          headline: 'Ambient <span>weather</span> right on your taskbar.',
+          lead: 'A tiny, free, open-source multi-monitor desktop overlay for Windows, macOS & Linux — rain splashes off your taskbar, snow piles up naturally, and optional Open-Meteo sync matches your real city weather.',
+          f1t: 'Taskbar Physics',
+          f1b: 'Rain splashes & trickles down your taskbar edge. Snow drifts with wind, accumulates in natural patches, and sweeps aside with your mouse.',
+          f2t: '6 Cozy Themes',
+          f2b: 'Midnight Rain with soft lightning, Winter Snow (3 styles), Cozy Christmas with taskbar LED lights, Autumn, Sakura, and Fireflies.',
+          f3t: 'Multi-Monitor & Live Sync',
+          f3b: 'Run Rain on one monitor and Snow on another. Optional zero-key Open-Meteo sync matches real weather and wind speed.',
+        },
+        tr: {
+          badge: 'MIT Açık Kaynak • Tıklama Geçiren Overlay',
+          headline: 'Taskbar üstünde <span>yağmur ve kar</span> ambiyansı.',
+          lead: 'Windows, macOS ve Linux için hafif, ücretsiz ve açık kaynak çoklu monitör masaüstü katmanı — yağmur taskbar üstünden akar, kar birikir, canlı hava durumu ile senkronlanır.',
+          f1t: 'Taskbar Fiziği',
+          f1b: 'Yağmur damlaları taskbar üstüne çarpıp kenardan akar; kar doğal öbekler halinde birikir ve fare ile süpürülebilir.',
+          f2t: '6 Hazır Tema',
+          f2b: 'Şimşek parlamalı Gece Yağmuru, Kış Karı (3 çeşit), LED ışıklı Noel / Cozy, Sonbahar, Sakura ve Ateşböcekleri.',
+          f3t: 'Çoklu Monitör & Canlı Hava',
+          f3b: 'Bir monitörde yağmur, diğerinde kar çalıştırın. Anahtarsız Open-Meteo ile gerçek şehir havasını eşleyin.',
+        },
+      };
+      let lang = 'en';
+      const btn = document.getElementById('langToggle');
+      btn.addEventListener('click', () => {
+        lang = lang === 'en' ? 'tr' : 'en';
+        btn.textContent = lang === 'en' ? 'TR' : 'EN';
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const k = el.getAttribute('data-i18n');
+          if (i18n[lang][k]) el.textContent = i18n[lang][k];
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+          const k = el.getAttribute('data-i18n-html');
+          if (i18n[lang][k]) el.innerHTML = i18n[lang][k];
+        });
+      });
+      fetch('https://api.github.com/repos/onursercanyilmaz/atmos/releases/latest')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((rel) => {
+          if (!rel || !Array.isArray(rel.assets)) return;
+          if (rel.tag_name) document.getElementById('versionLabel').textContent = `${rel.tag_name} —`;
+          const find = (re) => rel.assets.find((a) => re.test(a.name));
+          const win = find(/-setup\.exe$/i) || find(/\.exe$/i) || find(/\.msi$/i);
+          const mac = find(/\.dmg$/i);
+          const lin = find(/\.AppImage$/i) || find(/\.deb$/i);
+          if (win) document.getElementById('dl-windows').href = win.browser_download_url;
+          if (mac) document.getElementById('dl-macos').href = mac.browser_download_url;
+          if (lin) document.getElementById('dl-linux').href = lin.browser_download_url;
+        })
+        .catch(() => {});
+    </script>
+  </body>
+</html>
