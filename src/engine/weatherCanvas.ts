@@ -44,6 +44,7 @@ interface Bokeh {
 
 const AUTUMN_COLORS = ['#f97316', '#ea580c', '#dc2626', '#f59e0b', '#b45309'];
 const SAKURA_COLORS = ['#fbcfe8', '#f9a8d4', '#f472b6', '#fce7f3'];
+const MATRIX_GLYPHS = '0123456789ABCDEFアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
 const BOKEH_COLORS = [
   'rgba(251,191,36,0.18)',
   'rgba(245,158,11,0.14)',
@@ -363,10 +364,12 @@ export class WeatherEngine {
     }
 
     const desiredBase = targetParticleCount(cfg.theme, cfg.intensity);
-    const desired =
-      cfg.snowStyle === 'flurry' && (cfg.theme === 'snow' || cfg.theme === 'christmas')
-        ? Math.round(desiredBase * 1.35)
-        : desiredBase;
+    const isMatrix = cfg.theme === 'rain' && cfg.rainStyle === 'matrix';
+    const desired = isMatrix
+      ? Math.max(18, Math.min(82, Math.round(42 * Math.max(0.25, cfg.intensity))))
+      : cfg.snowStyle === 'flurry' && (cfg.theme === 'snow' || cfg.theme === 'christmas')
+      ? Math.round(desiredBase * 1.35)
+      : desiredBase;
 
     while (this.particles.length < desired) {
       this.particles.push(this.createParticle(cfg.theme, this.particles.length > 20, cfg));
@@ -383,16 +386,32 @@ export class WeatherEngine {
       const p = this.particles[i];
 
       if (cfg.theme === 'rain') {
-        p.vx = windPx * 0.72;
-        p.x += p.vx * dt * cfg.speed;
-        p.y += p.vy * dt * cfg.speed;
+        if (isMatrix) {
+          // Subtle readable digital rain speed + optional slight wind drift
+          p.vx = windPx * 0.14;
+          p.x += p.vx * dt * cfg.speed;
+          p.y += p.vy * 0.42 * dt * cfg.speed;
+          p.phase += dt * (4 + p.depth * 3); // drives glyph flicker
 
-        if (p.y >= gY) {
-          if (cfg.taskbarAccumulation) {
-            this.spawnRainSplash(p.x, gY);
+          if (p.y - p.size * 11 >= gY) {
+            if (cfg.taskbarAccumulation) {
+              this.spawnRainSplash(p.x, gY);
+            }
+            this.resetParticle(p, 'rain', true, cfg);
+            continue;
           }
-          this.resetParticle(p, 'rain', true, cfg);
-          continue;
+        } else {
+          p.vx = windPx * 0.72;
+          p.x += p.vx * dt * cfg.speed;
+          p.y += p.vy * dt * cfg.speed;
+
+          if (p.y >= gY) {
+            if (cfg.taskbarAccumulation) {
+              this.spawnRainSplash(p.x, gY);
+            }
+            this.resetParticle(p, 'rain', true, cfg);
+            continue;
+          }
         }
       } else if (isSnow) {
         const flurryBoost = cfg.snowStyle === 'flurry' ? 1.5 : 1;
@@ -698,18 +717,49 @@ export class WeatherEngine {
 
     // Particles (batched styles, sprite blitting, minimal save/restore)
     if (cfg.theme === 'rain') {
-      const slant = cfg.wind * 0.28;
-      ctx.strokeStyle = '#bae6fd';
-      ctx.lineCap = 'round';
-      for (let i = 0; i < this.particles.length; i++) {
-        const p = this.particles[i];
-        if (edgesOnly && p.y > topBandH && p.y < botBandY) continue;
-        ctx.globalAlpha = p.alpha * this.cursorFade(p.x, p.y, cfg.cursorClearZone);
-        ctx.lineWidth = Math.max(1, p.depth * 1.3);
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - p.size * slant, p.y - p.size);
-        ctx.stroke();
+      if (cfg.rainStyle === 'matrix') {
+        // Non-intrusive translucent Matrix digital rain (never obscures text/code behind it!)
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const step = 15;
+        const trailLen = 8;
+        ctx.font = '600 13px Consolas, "Courier New", monospace';
+        const gLen = MATRIX_GLYPHS.length;
+        for (let i = 0; i < this.particles.length; i++) {
+          const p = this.particles[i];
+          const fade = this.cursorFade(p.x, p.y, cfg.cursorClearZone);
+          const headIdx = Math.floor(p.phase);
+          for (let k = 0; k < trailLen; k++) {
+            const gy = p.y - k * step;
+            if (gy < -16 || gy > gY - 2) continue;
+            if (edgesOnly && gy > topBandH && gy < botBandY) continue;
+            const charIdx = Math.abs((headIdx + k * 7 + i * 13) | 0) % gLen;
+            const ch = MATRIX_GLYPHS[charIdx];
+            const t = 1 - k / trailLen;
+            if (k === 0) {
+              ctx.fillStyle = '#bbf7d0';
+              ctx.globalAlpha = 0.62 * fade;
+            } else {
+              ctx.fillStyle = k <= 2 ? '#4ade80' : '#16a34a';
+              ctx.globalAlpha = t * 0.34 * fade;
+            }
+            ctx.fillText(ch, p.x, gy);
+          }
+        }
+      } else {
+        const slant = cfg.wind * 0.28;
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineCap = 'round';
+        for (let i = 0; i < this.particles.length; i++) {
+          const p = this.particles[i];
+          if (edgesOnly && p.y > topBandH && p.y < botBandY) continue;
+          ctx.globalAlpha = p.alpha * this.cursorFade(p.x, p.y, cfg.cursorClearZone);
+          ctx.lineWidth = Math.max(1, p.depth * 1.3);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.size * slant, p.y - p.size);
+          ctx.stroke();
+        }
       }
     } else if (cfg.theme === 'snow' || cfg.theme === 'christmas') {
       if (cfg.snowStyle === 'soft' && this.spriteAtlas) {
@@ -771,12 +821,12 @@ export class WeatherEngine {
       }
     }
 
-    // Rain splash droplets on taskbar edge
+    // Rain splash droplets on taskbar edge (emerald tint in Matrix mode)
     if (this.splashes.length > 0) {
-      ctx.fillStyle = '#e0f2fe';
+      ctx.fillStyle = cfg.theme === 'rain' && cfg.rainStyle === 'matrix' ? '#4ade80' : '#e0f2fe';
       for (let i = 0; i < this.splashes.length; i++) {
         const s = this.splashes[i];
-        ctx.globalAlpha = (1 - s.life / s.maxLife) * 0.72;
+        ctx.globalAlpha = (1 - s.life / s.maxLife) * 0.65;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
         ctx.fill();
@@ -785,7 +835,7 @@ export class WeatherEngine {
 
     // Water trickles sliding down the taskbar
     if (this.trickles.length > 0) {
-      ctx.strokeStyle = '#bae6fd';
+      ctx.strokeStyle = cfg.theme === 'rain' && cfg.rainStyle === 'matrix' ? '#22c55e' : '#bae6fd';
       ctx.lineWidth = 1.5;
       ctx.lineCap = 'round';
       for (let i = 0; i < this.trickles.length; i++) {

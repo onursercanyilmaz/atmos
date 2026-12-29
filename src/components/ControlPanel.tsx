@@ -328,13 +328,41 @@ export function ControlPanel({
         )}
 
         {config.theme === 'rain' && (
-          <ToggleRow
-            label={t(lang, 'lightning')}
-            desc={t(lang, 'lightningDesc')}
-            checked={config.lightningFlash}
-            onToggle={() => onChange({ lightningFlash: !config.lightningFlash })}
-            icon={<CloudLightning className="h-3 w-3 text-sky-300" />}
-          />
+          <>
+            <div className="flex items-center justify-between border-t border-white/[0.06] pt-2">
+              <span className="text-[11px] font-medium text-zinc-300">{t(lang, 'rainStyle')}</span>
+              <div className="flex gap-1">
+                {(
+                  [
+                    ['classic', 'rainClassic'],
+                    ['matrix', 'rainMatrix'],
+                  ] as const
+                ).map(([val, labelKey]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => onChange({ rainStyle: val })}
+                    className={`rounded-md border px-2 py-1 text-[10px] font-medium transition ${
+                      config.rainStyle === val
+                        ? val === 'matrix'
+                          ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-300'
+                          : 'border-sky-400/50 bg-sky-500/20 text-sky-200'
+                        : 'border-white/10 bg-white/[0.03] text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {t(lang, labelKey)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <ToggleRow
+              label={t(lang, 'lightning')}
+              desc={t(lang, 'lightningDesc')}
+              checked={config.lightningFlash}
+              onToggle={() => onChange({ lightningFlash: !config.lightningFlash })}
+              icon={<CloudLightning className="h-3 w-3 text-sky-300" />}
+            />
+          </>
         )}
 
         {config.theme === 'christmas' && (

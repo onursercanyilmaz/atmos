@@ -2,6 +2,7 @@ export type ThemeId = 'rain' | 'snow' | 'christmas' | 'autumn' | 'sakura' | 'fir
 export type LayerMode = 'above' | 'behind';
 export type RegionMode = 'fullscreen' | 'edges';
 export type SnowStyle = 'soft' | 'flurry' | 'crystal';
+export type RainStyle = 'classic' | 'matrix';
 export type Language = 'en' | 'tr';
 
 export interface MonitorInfo {
@@ -34,6 +35,7 @@ export interface AtmosConfig {
   liveWeatherCity: string;
   toggleShortcut: string;
   regionMode: RegionMode;
+  rainStyle: RainStyle;
   snowStyle: SnowStyle;
   layerMode: LayerMode;
   perScreen?: Record<number, ScreenOverride>;

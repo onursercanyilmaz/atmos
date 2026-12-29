@@ -21,6 +21,7 @@ export const DEFAULT_CONFIG: AtmosConfig = {
   liveWeatherCity: 'Istanbul',
   toggleShortcut: 'CommandOrControl+Shift+W',
   regionMode: 'fullscreen',
+  rainStyle: 'classic',
   snowStyle: 'soft',
   layerMode: 'above',
 };
