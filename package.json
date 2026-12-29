@@ -1,6 +1,6 @@
 {
   "name": "atmos",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Open-source click-through desktop weather overlay & ambient soundscape mixer for Windows, macOS & Linux",
   "type": "module",
   "scripts": {
