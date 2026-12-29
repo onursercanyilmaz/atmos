@@ -89,6 +89,9 @@ interface SpriteAtlas {
   crystalSnow: HTMLCanvasElement;
   firefly: HTMLCanvasElement;
   bokehs: HTMLCanvasElement[];
+  matrixAtlas: HTMLCanvasElement | null;
+  matrixCellW: number;
+  matrixCellH: number;
 }
 
 function makeOffscreen(size: number): HTMLCanvasElement | null {
@@ -169,7 +172,33 @@ function createSpriteAtlas(): SpriteAtlas | null {
     bokehs.push(b);
   }
 
-  return { softSnow, crystalSnow, firefly, bokehs };
+  // Pre-rendered Matrix glyph sprite sheet (3 rows: head, mid, tail)
+  // Eliminates 1,000+ slow CPU fillText() calls per frame on Windows WebView2!
+  const matrixCellW = 14;
+  const matrixCellH = 16;
+  const matrixAtlas = makeOffscreen(MATRIX_GLYPHS.length * matrixCellW);
+  if (matrixAtlas) {
+    matrixAtlas.height = matrixCellH * 3;
+    const mCtx = matrixAtlas.getContext('2d');
+    if (mCtx) {
+      mCtx.font = '700 13px Consolas, "Courier New", monospace';
+      mCtx.textAlign = 'center';
+      mCtx.textBaseline = 'middle';
+      const rowColors = ['#dcfce7', '#4ade80', '#16a34a'];
+      for (let r = 0; r < 3; r++) {
+        mCtx.fillStyle = rowColors[r];
+        for (let g = 0; g < MATRIX_GLYPHS.length; g++) {
+          mCtx.fillText(
+            MATRIX_GLYPHS[g],
+            g * matrixCellW + matrixCellW * 0.5,
+            r * matrixCellH + matrixCellH * 0.5 + 0.5
+          );
+        }
+      }
+    }
+  }
+
+  return { softSnow, crystalSnow, firefly, bokehs, matrixAtlas, matrixCellW, matrixCellH };
 }
 
 export class WeatherEngine {
@@ -322,7 +351,7 @@ export class WeatherEngine {
   }
 
   private spawnRainSplash(x: number, y: number): void {
-    if (this.splashes.length < 110) {
+    if (this.splashes.length < 48) {
       const count = Math.random() > 0.5 ? 2 : 1;
       for (let i = 0; i < count; i++) {
         this.splashes.push({
@@ -367,10 +396,10 @@ export class WeatherEngine {
     const isMatrix = cfg.theme === 'rain' && cfg.rainStyle === 'matrix';
     const desired = isMatrix
       ? Math.max(
-          24,
+          20,
           Math.min(
-            180,
-            Math.round((this.width / 20) * Math.max(0.25, cfg.intensity))
+            95,
+            Math.round((this.width / 26) * Math.max(0.25, cfg.intensity))
           )
         )
       : cfg.snowStyle === 'flurry' && (cfg.theme === 'snow' || cfg.theme === 'christmas')
@@ -724,47 +753,74 @@ export class WeatherEngine {
     // Particles (batched styles, sprite blitting, minimal save/restore)
     if (cfg.theme === 'rain') {
       if (cfg.rainStyle === 'matrix') {
-        // Adjustable Matrix digital rain density & opacity (default subtle so text stays readable)
         const opacity = Math.max(0.15, Math.min(1.0, cfg.matrixOpacity ?? 0.55));
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
         const step = 15;
-        const trailLen = 13;
-        ctx.font = '600 13px Consolas, "Courier New", monospace';
+        const trailLen = 10;
         const gLen = MATRIX_GLYPHS.length;
-        for (let i = 0; i < this.particles.length; i++) {
-          const p = this.particles[i];
-          const fade = this.cursorFade(p.x, p.y, cfg.cursorClearZone) * opacity;
-          const headIdx = Math.floor(p.phase);
-          for (let k = 0; k < trailLen; k++) {
-            const gy = p.y - k * step;
-            if (gy < -16 || gy > gY - 2) continue;
-            if (edgesOnly && gy > topBandH && gy < botBandY) continue;
-            const charIdx = Math.abs((headIdx + k * 7 + i * 13) | 0) % gLen;
-            const ch = MATRIX_GLYPHS[charIdx];
-            const t = 1 - k / trailLen;
-            if (k === 0) {
-              ctx.fillStyle = '#dcfce7';
-              ctx.globalAlpha = Math.min(1, 0.95 * fade);
-            } else {
-              ctx.fillStyle = k <= 3 ? '#4ade80' : '#16a34a';
-              ctx.globalAlpha = Math.min(1, t * 0.72 * fade);
+        const atlas = this.spriteAtlas?.matrixAtlas ?? null;
+        const cw = this.spriteAtlas?.matrixCellW ?? 14;
+        const ch = this.spriteAtlas?.matrixCellH ?? 16;
+
+        if (atlas) {
+          // Ultra-fast GPU sprite blitting (~10x faster than fillText on WebView2)
+          for (let i = 0; i < this.particles.length; i++) {
+            const p = this.particles[i];
+            const fade = this.cursorFade(p.x, p.y, cfg.cursorClearZone) * opacity;
+            const headIdx = Math.floor(p.phase);
+            const dx = Math.round(p.x - cw * 0.5);
+            for (let k = 0; k < trailLen; k++) {
+              const gy = p.y - k * step;
+              if (gy < -ch || gy > gY - 2) continue;
+              if (edgesOnly && gy > topBandH && gy < botBandY) continue;
+              const g = ((headIdx + k * 7 + i * 13) & 0x7fffffff) % gLen;
+              const row = k === 0 ? 0 : k <= 3 ? 1 : 2;
+              const t = 1 - k / trailLen;
+              ctx.globalAlpha = k === 0 ? Math.min(1, 0.95 * fade) : Math.min(1, t * 0.72 * fade);
+              ctx.drawImage(atlas, g * cw, row * ch, cw, ch, dx, gy | 0, cw, ch);
             }
-            ctx.fillText(ch, p.x, gy);
+          }
+        } else {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.font = '600 13px Consolas, "Courier New", monospace';
+          for (let i = 0; i < this.particles.length; i++) {
+            const p = this.particles[i];
+            const fade = this.cursorFade(p.x, p.y, cfg.cursorClearZone) * opacity;
+            const headIdx = Math.floor(p.phase);
+            for (let k = 0; k < trailLen; k++) {
+              const gy = p.y - k * step;
+              if (gy < -16 || gy > gY - 2) continue;
+              if (edgesOnly && gy > topBandH && gy < botBandY) continue;
+              const g = ((headIdx + k * 7 + i * 13) & 0x7fffffff) % gLen;
+              ctx.fillStyle = k === 0 ? '#dcfce7' : k <= 3 ? '#4ade80' : '#16a34a';
+              ctx.globalAlpha = Math.min(1, (k === 0 ? 0.95 : (1 - k / trailLen) * 0.72) * fade);
+              ctx.fillText(MATRIX_GLYPHS[g], p.x, gy);
+            }
           }
         }
       } else {
+        // Batched Classic Rain: 3 stroke() calls total instead of 150+!
         const slant = cfg.wind * 0.28;
         ctx.strokeStyle = '#bae6fd';
         ctx.lineCap = 'round';
-        for (let i = 0; i < this.particles.length; i++) {
-          const p = this.particles[i];
-          if (edgesOnly && p.y > topBandH && p.y < botBandY) continue;
-          ctx.globalAlpha = p.alpha * this.cursorFade(p.x, p.y, cfg.cursorClearZone);
-          ctx.lineWidth = Math.max(1, p.depth * 1.3);
+        const buckets: Array<{ alpha: number; width: number; minD: number; maxD: number }> = [
+          { alpha: 0.30, width: 1.0, minD: 0, maxD: 0.75 },
+          { alpha: 0.50, width: 1.3, minD: 0.75, maxD: 1.05 },
+          { alpha: 0.68, width: 1.6, minD: 1.05, maxD: 9.0 },
+        ];
+        for (let b = 0; b < buckets.length; b++) {
+          const bk = buckets[b];
+          ctx.globalAlpha = bk.alpha;
+          ctx.lineWidth = bk.width;
           ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x - p.size * slant, p.y - p.size);
+          for (let i = 0; i < this.particles.length; i++) {
+            const p = this.particles[i];
+            if (p.depth < bk.minD || p.depth >= bk.maxD) continue;
+            if (edgesOnly && p.y > topBandH && p.y < botBandY) continue;
+            if (cfg.cursorClearZone && this.cursorFade(p.x, p.y, true) < 0.35) continue;
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x - p.size * slant, p.y - p.size);
+          }
           ctx.stroke();
         }
       }
