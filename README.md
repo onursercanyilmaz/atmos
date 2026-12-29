@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="public/preview.png" width="760" alt="Atmos preview" />
+  <img src="public/demo.gif" width="820" alt="Atmos animated demo — rain splashes, snow drifts and Christmas LED lights" />
 </p>
 
 ---
