@@ -22,6 +22,7 @@ const baseConfig: AtmosConfig = {
   toggleShortcut: 'CommandOrControl+Shift+W',
   regionMode: 'fullscreen',
   rainStyle: 'classic',
+  matrixOpacity: 0.55,
   snowStyle: 'soft',
   layerMode: 'above',
 };

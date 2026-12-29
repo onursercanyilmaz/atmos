@@ -366,7 +366,13 @@ export class WeatherEngine {
     const desiredBase = targetParticleCount(cfg.theme, cfg.intensity);
     const isMatrix = cfg.theme === 'rain' && cfg.rainStyle === 'matrix';
     const desired = isMatrix
-      ? Math.max(18, Math.min(82, Math.round(42 * Math.max(0.25, cfg.intensity))))
+      ? Math.max(
+          24,
+          Math.min(
+            180,
+            Math.round((this.width / 20) * Math.max(0.25, cfg.intensity))
+          )
+        )
       : cfg.snowStyle === 'flurry' && (cfg.theme === 'snow' || cfg.theme === 'christmas')
       ? Math.round(desiredBase * 1.35)
       : desiredBase;
@@ -718,16 +724,17 @@ export class WeatherEngine {
     // Particles (batched styles, sprite blitting, minimal save/restore)
     if (cfg.theme === 'rain') {
       if (cfg.rainStyle === 'matrix') {
-        // Non-intrusive translucent Matrix digital rain (never obscures text/code behind it!)
+        // Adjustable Matrix digital rain density & opacity (default subtle so text stays readable)
+        const opacity = Math.max(0.15, Math.min(1.0, cfg.matrixOpacity ?? 0.55));
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         const step = 15;
-        const trailLen = 8;
+        const trailLen = 13;
         ctx.font = '600 13px Consolas, "Courier New", monospace';
         const gLen = MATRIX_GLYPHS.length;
         for (let i = 0; i < this.particles.length; i++) {
           const p = this.particles[i];
-          const fade = this.cursorFade(p.x, p.y, cfg.cursorClearZone);
+          const fade = this.cursorFade(p.x, p.y, cfg.cursorClearZone) * opacity;
           const headIdx = Math.floor(p.phase);
           for (let k = 0; k < trailLen; k++) {
             const gy = p.y - k * step;
@@ -737,11 +744,11 @@ export class WeatherEngine {
             const ch = MATRIX_GLYPHS[charIdx];
             const t = 1 - k / trailLen;
             if (k === 0) {
-              ctx.fillStyle = '#bbf7d0';
-              ctx.globalAlpha = 0.62 * fade;
+              ctx.fillStyle = '#dcfce7';
+              ctx.globalAlpha = Math.min(1, 0.95 * fade);
             } else {
-              ctx.fillStyle = k <= 2 ? '#4ade80' : '#16a34a';
-              ctx.globalAlpha = t * 0.34 * fade;
+              ctx.fillStyle = k <= 3 ? '#4ade80' : '#16a34a';
+              ctx.globalAlpha = Math.min(1, t * 0.72 * fade);
             }
             ctx.fillText(ch, p.x, gy);
           }

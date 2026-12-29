@@ -36,6 +36,7 @@ export interface AtmosConfig {
   toggleShortcut: string;
   regionMode: RegionMode;
   rainStyle: RainStyle;
+  matrixOpacity: number; // 0.15 - 1.0
   snowStyle: SnowStyle;
   layerMode: LayerMode;
   perScreen?: Record<number, ScreenOverride>;

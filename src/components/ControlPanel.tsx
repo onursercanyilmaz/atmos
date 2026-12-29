@@ -355,6 +355,25 @@ export function ControlPanel({
                 ))}
               </div>
             </div>
+            {config.rainStyle === 'matrix' && (
+              <label className="flex flex-col gap-1">
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-emerald-300/90">{t(lang, 'matrixOpacity')}</span>
+                  <span className="font-mono text-zinc-400">
+                    {Math.round(config.matrixOpacity * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0.15}
+                  max={1.0}
+                  step={0.05}
+                  value={config.matrixOpacity}
+                  onChange={(e) => onChange({ matrixOpacity: Number(e.target.value) })}
+                  className="atmos-slider w-full"
+                />
+              </label>
+            )}
             <ToggleRow
               label={t(lang, 'lightning')}
               desc={t(lang, 'lightningDesc')}
