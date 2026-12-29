@@ -85,7 +85,9 @@ fn sync_monitor_overlays(app: &tauri::AppHandle) -> Vec<MonitorInfo> {
         if let Some(existing) = app.get_webview_window(&label) {
             let _ = existing.set_position(LogicalPosition::new(lx, ly));
             let _ = existing.set_size(LogicalSize::new(lw, lh));
-            let _ = existing.set_ignore_cursor_events(true);
+            if let Err(e) = existing.set_ignore_cursor_events(true) {
+                eprintln!("[atmos] WARN: set_ignore_cursor_events failed on {}: {}", label, e);
+            }
             continue;
         }
 
@@ -97,12 +99,16 @@ fn sync_monitor_overlays(app: &tauri::AppHandle) -> Vec<MonitorInfo> {
             .skip_taskbar(true)
             .shadow(false)
             .focused(false)
+            .focusable(false)
             .resizable(false)
+            .visible(false)
             .position(lx, ly)
             .inner_size(lw, lh);
 
         if let Ok(win) = builder.build() {
-            let _ = win.set_ignore_cursor_events(true);
+            if let Err(e) = win.set_ignore_cursor_events(true) {
+                eprintln!("[atmos] WARN: set_ignore_cursor_events failed on {}: {}", label, e);
+            }
             let _ = win.show();
         }
     }
@@ -172,6 +178,11 @@ fn set_autostart(enabled: bool) -> bool {
     {
         let key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
         if enabled {
+            // Never register a debug build (it depends on the Vite dev server on localhost:5175)
+            if cfg!(debug_assertions) {
+                eprintln!("[atmos] WARN: autostart is disabled for debug builds");
+                return false;
+            }
             if let Ok(exe) = std::env::current_exe() {
                 let value = format!("\"{}\"", exe.display());
                 let res = std::process::Command::new("reg")
@@ -228,13 +239,6 @@ fn set_toggle_shortcut(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let args: Vec<String> = std::env::args().collect();
-    let is_screensaver = args.iter().any(|a| {
-        let low = a.to_lowercase();
-        low == "/s" || low == "--screensaver"
-    });
-    let is_config_only = args.iter().any(|a| a.to_lowercase().starts_with("/c"));
-
     let default_shortcut = "CommandOrControl+Shift+W".to_string();
 
     tauri::Builder::default()
@@ -284,37 +288,6 @@ pub fn run() {
                 Err(e) => eprintln!("[atmos] ERROR: invalid default shortcut: {}", e),
             }
             let _ = sync_monitor_overlays(app.handle());
-
-            if is_screensaver {
-                if let Some(ctrl) = app.get_webview_window("control") {
-                    let _ = ctrl.hide();
-                }
-                // Exit screensaver cleanly when cursor moves significantly after initial grace period
-                let handle = app.handle().clone();
-                std::thread::spawn(move || {
-                    std::thread::sleep(Duration::from_millis(1500));
-                    let start = handle.cursor_position().ok();
-                    loop {
-                        std::thread::sleep(Duration::from_millis(120));
-                        if let (Some(s), Ok(cur)) = (start, handle.cursor_position()) {
-                            let dx = (cur.x - s.x).abs();
-                            let dy = (cur.y - s.y).abs();
-                            if dx > 14.0 || dy > 14.0 {
-                                handle.exit(0);
-                                break;
-                            }
-                        }
-                    }
-                });
-                return Ok(());
-            }
-
-            if is_config_only {
-                if let Some(ctrl) = app.get_webview_window("control") {
-                    let _ = ctrl.show();
-                    let _ = ctrl.set_focus();
-                }
-            }
 
             // Quick theme submenu inside system tray
             let t_rain = MenuItem::with_id(app, "theme:rain", "Midnight Rain", true, None::<&str>)?;

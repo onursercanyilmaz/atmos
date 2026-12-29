@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "control",
-        "title": "Atmos — Desktop Weather & Ambient Sound",
+        "title": "Atmos — Desktop Weather Overlay",
         "width": 392,
         "height": 720,
         "minWidth": 350,
@@ -37,8 +37,8 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "shortDescription": "Desktop weather overlay and ambient soundscape mixer",
-    "longDescription": "Open-source cross-platform click-through weather overlay with taskbar rain splashes, snow accumulation, and procedural ambient audio.",
+    "shortDescription": "Desktop weather overlay",
+    "longDescription": "Open-source cross-platform click-through weather overlay with taskbar rain splashes, snow drifts, and Open-Meteo live weather sync.",
     "windows": {
       "nsis": {
         "installMode": "currentUser"
