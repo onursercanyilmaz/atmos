@@ -558,39 +558,56 @@ export class WeatherEngine {
 
     const stepX = this.width / (bins.length - 1);
     ctx.fillStyle = downward ? 'rgba(241, 245, 249, 0.88)' : 'rgba(248, 250, 252, 0.92)';
+    const baseOffset = downward ? 0 : 1; // Keep bottom snow flush with taskbar top edge (no heavy bleed)
     ctx.beginPath();
-    ctx.moveTo(0, edgeY + (downward ? 0 : 4));
+    ctx.moveTo(0, edgeY + baseOffset);
+    // Smooth quadratic curve through snow bins (eliminates jagged spikes)
     for (let i = 0; i < bins.length; i++) {
       const x = i * stepX;
-      const y = downward ? edgeY + bins[i] : edgeY - bins[i];
-      ctx.lineTo(x, y);
+      const y = downward ? edgeY + bins[i] : edgeY - Math.max(0, bins[i]);
+      if (i === 0) {
+        ctx.lineTo(x, y);
+      } else {
+        const px = (i - 1) * stepX;
+        const py = downward ? edgeY + bins[i - 1] : edgeY - Math.max(0, bins[i - 1]);
+        const midX = (px + x) * 0.5;
+        const midY = (py + y) * 0.5;
+        ctx.quadraticCurveTo(px, py, midX, midY);
+      }
     }
-    ctx.lineTo(this.width, edgeY + (downward ? 0 : 4));
+    const lastY = downward
+      ? edgeY + bins[bins.length - 1]
+      : edgeY - Math.max(0, bins[bins.length - 1]);
+    ctx.lineTo(this.width, lastY);
+    ctx.lineTo(this.width, edgeY + baseOffset);
     ctx.closePath();
     ctx.fill();
 
-    // Soft snow spilling over the left & right bottom corners onto the taskbar
+    // Subtle, clean corner snow lip (max 6px down — never covers taskbar icons!)
     if (!downward) {
-      const capW = Math.min(140, Math.round(this.width * 0.1));
-      const leftH = Math.min(16, (bins[0] + (bins[1] ?? bins[0])) * 0.65);
-      const rightH = Math.min(16, (bins[bins.length - 1] + (bins[bins.length - 2] ?? bins[bins.length - 1])) * 0.65);
-      const maxEdge = Math.max(leftH, rightH, 7);
+      const capW = Math.min(96, Math.round(this.width * 0.065));
+      const leftH = Math.min(12, (bins[0] + (bins[1] ?? bins[0])) * 0.55);
+      const rightH = Math.min(12, (bins[bins.length - 1] + (bins[bins.length - 2] ?? bins[bins.length - 1])) * 0.55);
+      const leftLip = Math.min(6, leftH * 0.5);
+      const rightLip = Math.min(6, rightH * 0.5);
 
-      // Left corner overhang
-      ctx.beginPath();
-      ctx.moveTo(0, edgeY - maxEdge);
-      ctx.quadraticCurveTo(capW * 0.35, edgeY - maxEdge * 0.6, capW * 0.72, edgeY + 12);
-      ctx.quadraticCurveTo(capW * 0.42, edgeY + 22, 0, edgeY + 26);
-      ctx.closePath();
-      ctx.fill();
+      if (leftH > 1.5) {
+        ctx.beginPath();
+        ctx.moveTo(0, edgeY - leftH);
+        ctx.quadraticCurveTo(capW * 0.4, edgeY - leftH * 0.4, capW, edgeY + 1);
+        ctx.quadraticCurveTo(capW * 0.45, edgeY + leftLip, 0, edgeY + leftLip);
+        ctx.closePath();
+        ctx.fill();
+      }
 
-      // Right corner overhang
-      ctx.beginPath();
-      ctx.moveTo(this.width, edgeY - maxEdge);
-      ctx.quadraticCurveTo(this.width - capW * 0.35, edgeY - maxEdge * 0.6, this.width - capW * 0.72, edgeY + 12);
-      ctx.quadraticCurveTo(this.width - capW * 0.42, edgeY + 22, this.width, edgeY + 26);
-      ctx.closePath();
-      ctx.fill();
+      if (rightH > 1.5) {
+        ctx.beginPath();
+        ctx.moveTo(this.width, edgeY - rightH);
+        ctx.quadraticCurveTo(this.width - capW * 0.4, edgeY - rightH * 0.4, this.width - capW, edgeY + 1);
+        ctx.quadraticCurveTo(this.width - capW * 0.45, edgeY + rightLip, this.width, edgeY + rightLip);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
   }
 
