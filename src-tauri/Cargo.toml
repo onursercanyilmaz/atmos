@@ -1,6 +1,6 @@
 [package]
 name = "atmos"
-version = "1.0.1"
+version = "1.0.2"
 description = "Open-source click-through desktop weather overlay and ambient soundscape mixer"
 authors = ["Atmos Contributors"]
 edition = "2021"
